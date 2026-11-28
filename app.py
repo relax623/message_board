@@ -76,55 +76,199 @@ PAGE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>Belmo 演示小站</title>
 <style>
-  body { margin: 0; background: #0f172a; color: #e2e8f0;
-         font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
-  .wrap { max-width: 640px; margin: 0 auto; padding: 32px 16px 64px; }
-  h1 { color: #a78bfa; text-align: center; margin: 8px 0 4px; }
-  .sub { text-align: center; color: #94a3b8; margin: 0 0 24px; }
-  .cards { display: flex; gap: 12px; margin-bottom: 24px; }
-  .card { flex: 1; background: #1e293b; border-radius: 12px; padding: 14px;
-          text-align: center; }
-  .card b { display: block; font-size: 26px; color: #a78bfa; }
-  .card span { font-size: 13px; color: #94a3b8; }
-  form { background: #1e293b; border-radius: 12px; padding: 16px; margin-bottom: 24px; }
-  input, textarea { width: 100%; box-sizing: border-box; background: #0f172a;
-    border: 1px solid #334155; color: #e2e8f0; border-radius: 8px;
-    padding: 10px; margin-bottom: 10px; font-size: 15px; }
-  button { background: #8b5cf6; color: #fff; border: none; border-radius: 8px;
-    padding: 10px 20px; font-size: 15px; cursor: pointer; }
-  .msg { background: #1e293b; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
-  .msg .meta { font-size: 13px; color: #94a3b8; margin-bottom: 6px; }
-  .msg .del { float: right; background: none; color: #f87171; padding: 0;
-             font-size: 13px; }
-  .foot { text-align: center; color: #64748b; font-size: 13px; margin-top: 32px; }
+  :root {
+    --bg: #0b0e14;
+    --surface: #12161f;
+    --surface-2: #161b26;
+    --line: #222a38;
+    --text: #e6e9ef;
+    --muted: #8b95a7;
+    --faint: #5d6779;
+    --accent: #7c8cff;
+    --accent-ink: #0b0e14;
+    --danger: #e5645c;
+    --radius: 14px;
+    --radius-sm: 10px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.65 -apple-system, BlinkMacSystemFont, "PingFang SC",
+          "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: clamp(24px, 6vw, 48px) clamp(14px, 4vw, 24px) 56px;
+  }
+  header { text-align: center; margin-bottom: 26px; }
+  h1 {
+    margin: 0 0 6px;
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: #cfd6e4;
+  }
+  .sub { margin: 0; font-size: 13px; color: var(--faint); line-height: 1.5; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 14px 8px;
+    text-align: center;
+  }
+  .stat b {
+    display: block;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .stat span { display: block; margin-top: 2px; font-size: 12px; color: var(--faint); }
+
+  form.compose {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 22px;
+  }
+  input, textarea {
+    display: block;
+    width: 100%;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    padding: 11px 12px;
+    font: inherit;
+    margin-bottom: 10px;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  input::placeholder, textarea::placeholder { color: var(--faint); }
+  textarea { resize: vertical; min-height: 84px; }
+  input:focus-visible, textarea:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124, 140, 255, .16);
+  }
+  button {
+    font: inherit;
+    cursor: pointer;
+    border: none;
+    border-radius: var(--radius-sm);
+    transition: filter .15s ease, transform .05s ease, color .15s ease;
+  }
+  .submit {
+    width: 100%;
+    min-height: 44px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+  .submit:hover { filter: brightness(1.08); }
+  .submit:active { transform: translateY(1px); }
+
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .msg {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+  }
+  .msg-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 5px; }
+  .who { font-size: 13px; font-weight: 600; color: #c3cbdb; }
+  .when { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .del-form { margin: 0 0 0 auto; }
+  .del {
+    background: none;
+    color: var(--faint);
+    font-size: 12px;
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+  .del:hover { color: var(--danger); background: rgba(229, 100, 92, .1); }
+  .body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  .empty {
+    text-align: center;
+    color: var(--faint);
+    font-size: 13px;
+    padding: 26px 0;
+    border: 1px dashed var(--line);
+    border-radius: var(--radius-sm);
+  }
+  .foot {
+    margin: 26px 0 0;
+    text-align: center;
+    font-size: 12px;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 420px) {
+    .stat b { font-size: 19px; }
+    .stat span { font-size: 11px; }
+    .stat { padding: 12px 6px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>🚀 Belmo 演示小站</h1>
-  <p class="sub">跑在 Belmo 免费容器里的 Flask 留言板 · 每次打开都是一次真实后端请求</p>
-  <div class="cards">
-    <div class="card"><b>{{ visits }}</b><span>累计访问</span></div>
-    <div class="card"><b>{{ count }}</b><span>留言条数</span></div>
-    <div class="card"><b>{{ mem }} MB</b><span>内存占用</span></div>
+  <header>
+    <h1>Belmo 演示小站</h1>
+    <p class="sub">跑在 Belmo 免费容器里的 Flask 留言板 · 每次打开都是一次真实后端请求</p>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><b>{{ visits }}</b><span>累计访问</span></div>
+    <div class="stat"><b>{{ count }}</b><span>留言条数</span></div>
+    <div class="stat"><b>{{ mem }}</b><span>内存 MB</span></div>
   </div>
-  <form method="post" action="/add">
+
+  <form class="compose" method="post" action="/add">
     <input name="name" maxlength="20" placeholder="你的名字" required>
     <textarea name="body" rows="3" maxlength="200" placeholder="写点什么…" required></textarea>
-    <button type="submit">发布留言</button>
+    <button class="submit" type="submit">发布留言</button>
   </form>
-  {% for m in messages %}
-  <div class="msg">
-    <form method="post" action="/delete/{{ m.id }}" style="display:inline; background:none; padding:0; margin:0;">
-      <button class="del" type="submit">删除</button>
-    </form>
-    <div class="meta"><b>{{ m.name }}</b> · {{ m.created_at }}</div>
-    <div>{{ m.body }}</div>
+
+  <div class="list">
+    {% for m in messages %}
+    <article class="msg">
+      <div class="msg-head">
+        <span class="who">{{ m.name }}</span>
+        <span class="when">{{ m.created_at }}</span>
+        <form class="del-form" method="post" action="/delete/{{ m.id }}">
+          <button class="del" type="submit">删除</button>
+        </form>
+      </div>
+      <p class="body">{{ m.body }}</p>
+    </article>
+    {% else %}
+    <div class="empty">还没有留言，来做第一个。</div>
+    {% endfor %}
   </div>
-  {% endfor %}
-  <p class="foot">服务器时间 {{ now }} · Python {{ py }} · 跑在 Belmo 免费容器上</p>
+
+  <p class="foot">{{ now }} · Python {{ py }} · 跑在 Belmo 免费容器上</p>
 </div>
 </body>
 </html>
