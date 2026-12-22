@@ -53,8 +53,7 @@ a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:
 </div>
 
 <div class="checks">
-  <label><input type="checkbox" id="fs" checked> 全屏</label>
-  <label><input type="checkbox" id="ls" checked> 横屏</label>
+  <label><input type="checkbox" id="fs" checked> 全屏横屏</label>
 </div>
 
 <button type="button" id="go">开始流动</button>
@@ -76,7 +75,6 @@ a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:
   var fg = document.getElementById("fg");
   var bg = document.getElementById("bg");
   var fs = document.getElementById("fs");
-  var ls = document.getElementById("ls");
   var go = document.getElementById("go");
   var stage = document.getElementById("stage");
   var track = document.getElementById("track");
@@ -122,15 +120,12 @@ a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:
       raf = requestAnimationFrame(loop);
     });
 
-    var wantLs = ls.checked;
     if (fs.checked && document.documentElement.requestFullscreen) {
       document.documentElement.requestFullscreen().then(function () {
-        if (wantLs) tryLandscape();
+        tryLandscape();
       }).catch(function () {
-        if (wantLs) tryLandscape();
+        tryLandscape();
       });
-    } else if (wantLs) {
-      tryLandscape();
     }
   });
 
