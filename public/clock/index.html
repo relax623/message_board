@@ -33,11 +33,15 @@ h1{font-size:12px;letter-spacing:.18em;color:var(--faint);font-weight:600;margin
 .pv[data-style="minimal"]{align-items:flex-start;justify-content:flex-start;padding:12px 14px}
 .pv[data-style="minimal"] .ph{font:500 13px/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#8e9bb3;letter-spacing:.08em}
 .pv[data-style="minimal"] .ps{font:500 13px/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#5a6680;margin-left:4px}
+.ctl{display:flex;align-items:center;gap:12px;margin-top:16px;font-size:13px;color:var(--muted)}
+.ctl > span:first-child{flex:0 0 44px;color:var(--faint)}
+.ctl input[type=range]{flex:1;accent-color:var(--accent)}
+.val{flex:0 0 auto;font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
 .checks{display:flex;gap:18px;margin-top:16px;font-size:13px;color:var(--muted)}
 .checks label{display:flex;align-items:center;gap:6px}
 button#open{display:block;width:100%;margin-top:18px;padding:14px 16px;border-radius:14px;border:1px solid rgba(56,167,242,.45);background:rgba(56,167,242,.12);color:var(--ink);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
 a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:none;font-size:14px}
-#view{position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;z-index:10;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+#view{--k:1;position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;z-index:10;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
 #view[hidden]{display:none}
 #clock{text-align:center;padding:0 14px}
 .time-row{display:flex;align-items:baseline;justify-content:center;line-height:1}
@@ -45,30 +49,30 @@ a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:
 .ss{font-variant-numeric:tabular-nums}
 .date{margin-top:14px;font-size:13px;letter-spacing:.1em;color:var(--muted)}
 
-#view[data-style="vlog"] .hm{font:200 clamp(96px,32vmin,220px)/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.04em}
-#view[data-style="vlog"] .ss{font:400 clamp(18px,5vmin,30px)/1 "Helvetica Neue",Arial,sans-serif;color:var(--muted);margin-left:12px;letter-spacing:.04em}
+#view[data-style="vlog"] .hm{font-family:"Helvetica Neue",Arial,sans-serif;font-weight:200;font-size:calc(clamp(96px,32vmin,220px) * var(--k));line-height:1;letter-spacing:-.04em}
+#view[data-style="vlog"] .ss{font-family:"Helvetica Neue",Arial,sans-serif;font-weight:400;font-size:calc(clamp(18px,5vmin,30px) * var(--k));line-height:1;color:var(--muted);margin-left:12px;letter-spacing:.04em}
 #view[data-style="vlog"] .date{letter-spacing:.3em;font-size:11px;text-transform:uppercase}
 
-#view[data-style="flip"] .hm{display:inline-block;font:700 clamp(60px,21vmin,150px)/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.02em;padding:.05em .12em;background:linear-gradient(#1a1a1f 50%,#131317 50%);border:1px solid #2a2a30;border-radius:20px;box-shadow:0 12px 34px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06)}
-#view[data-style="flip"] .ss{display:inline-block;font:600 clamp(22px,7vmin,36px)/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:.35em .45em;margin-left:10px;background:#16161a;border:1px solid #2a2a30;border-radius:12px;color:#9fb0c8}
+#view[data-style="flip"] .hm{display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;font-size:calc(clamp(60px,21vmin,150px) * var(--k));line-height:1;letter-spacing:-.02em;padding:.05em .12em;background:linear-gradient(#1a1a1f 50%,#131317 50%);border:1px solid #2a2a30;border-radius:20px;box-shadow:0 12px 34px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06)}
+#view[data-style="flip"] .ss{display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:600;font-size:calc(clamp(22px,7vmin,36px) * var(--k));line-height:1;padding:.35em .45em;margin-left:10px;background:#16161a;border:1px solid #2a2a30;border-radius:12px;color:#9fb0c8}
 #view[data-style="flip"] .date{color:#8793a8;letter-spacing:.16em}
 
-#view[data-style="nixie"] .hm{font:500 clamp(80px,28vmin,190px)/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#ffb454;text-shadow:0 0 26px rgba(255,150,50,.55),0 0 6px rgba(255,200,120,.8);letter-spacing:.02em}
-#view[data-style="nixie"] .ss{font:500 clamp(20px,6vmin,34px)/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#ffb454;text-shadow:0 0 12px rgba(255,150,50,.55);margin-left:10px}
+#view[data-style="nixie"] .hm{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:500;font-size:calc(clamp(80px,28vmin,190px) * var(--k));line-height:1;color:#ffb454;text-shadow:0 0 26px rgba(255,150,50,.55),0 0 6px rgba(255,200,120,.8);letter-spacing:.02em}
+#view[data-style="nixie"] .ss{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:500;font-size:calc(clamp(20px,6vmin,34px) * var(--k));line-height:1;color:#ffb454;text-shadow:0 0 12px rgba(255,150,50,.55);margin-left:10px}
 #view[data-style="nixie"] .date{color:#b98a45}
 
-#view[data-style="neon"] .hm{font:600 clamp(80px,28vmin,200px)/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.03em;background:linear-gradient(90deg,#38a7f2,#a855f7,#ec4899);-webkit-background-clip:text;background-clip:text;color:transparent}
-#view[data-style="neon"] .ss{font:500 clamp(18px,5vmin,30px)/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#7fb6ff;margin-left:10px}
+#view[data-style="neon"] .hm{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:600;font-size:calc(clamp(80px,28vmin,200px) * var(--k));line-height:1;letter-spacing:-.03em;background:linear-gradient(90deg,#38a7f2,#a855f7,#ec4899);-webkit-background-clip:text;background-clip:text;color:transparent}
+#view[data-style="neon"] .ss{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:500;font-size:calc(clamp(18px,5vmin,30px) * var(--k));line-height:1;color:#7fb6ff;margin-left:10px}
 #view[data-style="neon"] .date{color:#7a8bb5}
 
-#view[data-style="serif"] .hm{font-family:Georgia,"Times New Roman","Songti SC",serif;font-weight:400;font-size:clamp(76px,27vmin,190px);letter-spacing:.01em}
-#view[data-style="serif"] .ss{font-family:Georgia,"Times New Roman","Songti SC",serif;font-size:clamp(18px,5vmin,30px);color:var(--muted);margin-left:10px}
+#view[data-style="serif"] .hm{font-family:Georgia,"Times New Roman","Songti SC",serif;font-weight:400;font-size:calc(clamp(76px,27vmin,190px) * var(--k));letter-spacing:.01em}
+#view[data-style="serif"] .ss{font-family:Georgia,"Times New Roman","Songti SC",serif;font-size:calc(clamp(18px,5vmin,30px) * var(--k));color:var(--muted);margin-left:10px}
 #view[data-style="serif"] .date{font-family:Georgia,"Times New Roman","Songti SC",serif;font-style:italic;letter-spacing:.08em}
 
 #view[data-style="minimal"]{align-items:flex-start;justify-content:flex-start}
 #view[data-style="minimal"] #clock{text-align:left;padding:28px 22px}
-#view[data-style="minimal"] .hm{font:500 clamp(22px,7vw,34px)/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);letter-spacing:.08em}
-#view[data-style="minimal"] .ss{font:500 clamp(22px,7vw,34px)/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--faint);margin-left:6px}
+#view[data-style="minimal"] .hm{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:500;font-size:calc(clamp(22px,7vw,34px) * var(--k));line-height:1.1;color:var(--muted);letter-spacing:.08em}
+#view[data-style="minimal"] .ss{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:500;font-size:calc(clamp(22px,7vw,34px) * var(--k));line-height:1.1;color:var(--faint);margin-left:6px}
 #view[data-style="minimal"] .date{font-size:12px;margin-top:4px}
 </style>
 </head>
@@ -97,6 +101,7 @@ a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:
     <span class="pv" data-style="minimal"><span class="pt"><span class="ph">14:33</span><span class="ps">07</span></span></span>
   </button>
 </div>
+<div class="ctl"><span>字号</span><input type="range" id="size" min="50" max="400" value="250"><span class="val" id="sizeval">250%</span></div>
 <div class="checks">
   <label><input type="checkbox" id="fs" checked> 全屏横屏</label>
 </div>
@@ -122,6 +127,8 @@ a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:
   var ssEl = document.getElementById("ss");
   var dateEl = document.getElementById("date");
   var fs = document.getElementById("fs");
+  var sizeEl = document.getElementById("size");
+  var sizeVal = document.getElementById("sizeval");
   var openBtn = document.getElementById("open");
   var btns = document.querySelectorAll(".style-btn");
   var pvHm = document.querySelectorAll(".pv .ph");
@@ -139,11 +146,33 @@ a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:
     }
   } catch (e) {}
 
+  var scaleVal = 250;
+  try {
+    var sv = Number(localStorage.getItem("clock_scale"));
+    if (!isNaN(sv) && sv >= 50 && sv <= 400) scaleVal = sv;
+  } catch (e) {}
+  if (sizeEl) { sizeEl.value = String(scaleVal); sizeVal.textContent = scaleVal + "%"; }
+  view.style.setProperty("--k", String(scaleVal / 100));
+
   function setStyle(n) {
     cur = (n + STYLES.length) % STYLES.length;
     view.dataset.style = STYLES[cur];
     for (var i = 0; i < btns.length; i++) btns[i].classList.toggle("on", btns[i].dataset.style === STYLES[cur]);
     try { localStorage.setItem("clock_style_name", STYLES[cur]); } catch (e) {}
+    fitClock();
+  }
+
+  function fitClock() {
+    if (view.hidden) return;
+    var clock = document.getElementById("clock");
+    clock.style.transform = "";
+    var r = clock.getBoundingClientRect();
+    var aw = window.innerWidth - 12;
+    var ah = window.innerHeight - 12;
+    if (r.width > aw || r.height > ah) {
+      var s = Math.min(aw / r.width, ah / r.height);
+      clock.style.transform = "scale(" + s.toFixed(4) + ")";
+    }
   }
   for (var i = 0; i < btns.length; i++) {
     (function (b) { b.addEventListener("click", function () { setStyle(STYLES.indexOf(b.dataset.style)); }); })(btns[i]);
@@ -176,6 +205,7 @@ a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:
   function openView() {
     view.hidden = false;
     startTicker();
+    fitClock();
     if (fs.checked && document.documentElement.requestFullscreen) {
       document.documentElement.requestFullscreen().then(function () {
         tryLandscape();
@@ -193,6 +223,16 @@ a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:
   }
 
   openBtn.addEventListener("click", openView);
+
+  sizeEl.addEventListener("input", function () {
+    var v = Number(sizeEl.value) || 250;
+    sizeVal.textContent = v + "%";
+    view.style.setProperty("--k", String(v / 100));
+    try { localStorage.setItem("clock_scale", String(v)); } catch (e) {}
+    fitClock();
+  });
+
+  window.addEventListener("resize", function () { fitClock(); });
 
   var lastSwipe = 0;
   view.addEventListener("click", function () {
