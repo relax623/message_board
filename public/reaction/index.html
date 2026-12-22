@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#050814">
+<title>反应速度 · Relax</title>
+<style>
+:root{--bg:#050814;--ink:#f2f5fa;--muted:#8e9bb3;--faint:#5a6680;--accent:#38a7f2;--line:rgba(120,140,175,.18)}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+main{min-height:100%;max-width:640px;margin:0 auto;padding:24px 18px 30px;display:flex;flex-direction:column}
+h1{font-size:12px;letter-spacing:.18em;color:var(--faint);font-weight:600;margin:0 0 8px}
+#stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:20px;border:1px solid var(--line);background:rgba(255,255,255,.02);margin:6px 0 14px;min-height:52vh;transition:background .12s ease;cursor:pointer;touch-action:manipulation}
+#big{font-size:clamp(26px,8vw,44px);font-weight:700;letter-spacing:.02em}
+#sub{margin-top:8px;font-size:13px;color:var(--muted);min-height:20px}
+#stage.wait{background:#3b1414;border-color:rgba(255,90,90,.35)}
+#stage.go{background:#146b3a;border-color:rgba(90,255,150,.4)}
+#stage.result{background:rgba(56,167,242,.08)}
+#stats{margin:0;font-size:13px;color:var(--muted);min-height:22px}
+a.back{display:inline-block;margin-top:18px;color:var(--accent);text-decoration:none;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>反应速度测试</h1>
+<div id="stage" class="idle">
+  <div id="big">点击开始</div>
+  <div id="sub">变绿时尽快点一下</div>
+</div>
+<p id="stats"></p>
+<a class="back" href="/">← 返回 Relax</a>
+</main>
+<script>
+(function () {
+  var stage = document.getElementById("stage");
+  var big = document.getElementById("big");
+  var sub = document.getElementById("sub");
+  var stats = document.getElementById("stats");
+  var state = "idle";
+  var timer = null, t0 = 0;
+  var results = [];
+  var best = Number(localStorage.getItem("rt_best") || 0) || null;
+
+  function showStats() {
+    if (!results.length && !best) { stats.textContent = ""; return; }
+    var avg = results.length ? Math.round(results.reduce(function (a, b) { return a + b; }, 0) / results.length) : 0;
+    stats.textContent = (best ? "最佳 " + best + " ms" : "") + (results.length ? " · 本次平均 " + avg + " ms" : "");
+  }
+  function setState(s) { state = s; stage.className = s; }
+  function startWait() {
+    setState("wait");
+    big.textContent = "等…";
+    sub.textContent = "别点，等变绿";
+    var delay = 1500 + Math.random() * 3000;
+    timer = setTimeout(function () {
+      setState("go");
+      big.textContent = "点！";
+      sub.textContent = "";
+      t0 = performance.now();
+    }, delay);
+  }
+  stage.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    if (state === "idle" || state === "result") { startWait(); return; }
+    if (state === "wait") {
+      clearTimeout(timer);
+      setState("result");
+      big.textContent = "太早了";
+      sub.textContent = "等它变绿再点，点一下重来";
+      return;
+    }
+    if (state === "go") {
+      var ms = Math.round(performance.now() - t0);
+      results.push(ms);
+      if (!best || ms < best) { best = ms; localStorage.setItem("rt_best", String(best)); }
+      setState("result");
+      big.textContent = ms + " ms";
+      sub.textContent = "点一下再来";
+      showStats();
+    }
+  });
+  showStats();
+})();
+</script>
+</body>
+</html>

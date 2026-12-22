@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#050814">
+<title>全屏时钟 · Relax</title>
+<style>
+:root{--bg:#050814;--ink:#f2f5fa;--muted:#8e9bb3;--faint:#5a6680;--accent:#38a7f2;--line:rgba(120,140,175,.18)}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);display:flex;align-items:center;justify-content:center;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+#clock{text-align:center;padding:0 14px}
+.time{font:600 clamp(56px,22vw,150px)/1.05 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.03em;font-variant-numeric:tabular-nums;transition:all .25s ease}
+.date{margin-top:12px;font-size:13px;letter-spacing:.1em;color:var(--muted)}
+.hint{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;font-size:11px;color:var(--faint);opacity:.75;pointer-events:none}
+
+body[data-style="card"] .time{display:inline-block;padding:.05em .12em;border:1px solid var(--line);border-radius:24px;background:rgba(255,255,255,.03);font-size:clamp(42px,15vw,110px);box-shadow:0 12px 40px rgba(0,0,0,.35)}
+body[data-style="neon"] .time{background:linear-gradient(90deg,#38a7f2,#a855f7);-webkit-background-clip:text;background-clip:text;color:transparent}
+body[data-style="minimal"]{align-items:flex-start;justify-content:flex-start}
+body[data-style="minimal"] #clock{text-align:left;padding:28px 22px}
+body[data-style="minimal"] .time{font-size:clamp(24px,8vw,38px);font-weight:500;color:var(--muted);letter-spacing:.08em}
+body[data-style="minimal"] .date{font-size:12px;margin-top:4px}
+body[data-style="minimal"] .hint{text-align:center}
+</style>
+</head>
+<body data-style="big">
+<div id="clock">
+  <div class="time" id="time">--:--:--</div>
+  <div class="date" id="date"></div>
+</div>
+<div class="hint" id="hint"></div>
+<script>
+(function () {
+  var timeEl = document.getElementById("time");
+  var dateEl = document.getElementById("date");
+  var hint = document.getElementById("hint");
+  var STYLES = ["big", "card", "neon", "minimal"];
+  var NAMES = ["大号", "卡片", "霓虹", "极简"];
+  var i = 0;
+  try { i = Number(localStorage.getItem("clock_style") || "0") || 0; } catch (e) {}
+  if (i < 0 || i >= STYLES.length) i = 0;
+
+  function apply() {
+    document.body.dataset.style = STYLES[i];
+    hint.textContent = "← 左右滑动换样式 · " + NAMES[i] + "（" + (i + 1) + "/" + STYLES.length + "） →";
+    try { localStorage.setItem("clock_style", String(i)); } catch (e) {}
+  }
+  function next() { i = (i + 1) % STYLES.length; apply(); }
+  function prev() { i = (i - 1 + STYLES.length) % STYLES.length; apply(); }
+
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  var DAYS = ["日", "一", "二", "三", "四", "五", "六"];
+  function tick() {
+    var d = new Date();
+    timeEl.textContent = pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+    dateEl.textContent = d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日 星期" + DAYS[d.getDay()];
+  }
+  tick();
+  setInterval(tick, 200);
+
+  var sx = 0, sy = 0, tracking = false;
+  window.addEventListener("touchstart", function (e) {
+    var t = e.touches[0]; sx = t.clientX; sy = t.clientY; tracking = true;
+  }, { passive: true });
+  window.addEventListener("touchend", function (e) {
+    if (!tracking) return; tracking = false;
+    var t = e.changedTouches[0];
+    var dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { if (dx < 0) next(); else prev(); }
+  }, { passive: true });
+  window.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight") next();
+    if (e.key === "ArrowLeft") prev();
+  });
+
+  apply();
+})();
+</script>
+</body>
+</html>

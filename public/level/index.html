@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#050814">
+<title>水平仪 · Relax</title>
+<style>
+:root{--bg:#050814;--ink:#f2f5fa;--muted:#8e9bb3;--faint:#5a6680;--accent:#38a7f2;--line:rgba(120,140,175,.18)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+.glow{position:fixed;inset:0;pointer-events:none;background:radial-gradient(58% 42% at 6% 2%,rgba(31,154,190,.22),transparent 70%),radial-gradient(55% 45% at 97% 98%,rgba(108,58,190,.28),transparent 70%)}
+main{position:relative;max-width:640px;margin:0 auto;padding:28px 18px 44px}
+h1{font-size:12px;letter-spacing:.18em;color:var(--faint);font-weight:600;margin:0 0 6px}
+.lead{margin:0 0 8px;color:var(--muted);font-size:13.5px}
+.level{position:relative;width:min(70vw,260px);aspect-ratio:1/1;border-radius:50%;border:1px solid var(--line);margin:18px auto 6px;background:radial-gradient(circle at 50% 50%,rgba(56,167,242,.08),transparent 70%);overflow:hidden}
+.level:before,.level:after{content:"";position:absolute;background:var(--line)}
+.level:before{left:50%;top:0;bottom:0;width:1px}
+.level:after{top:50%;left:0;right:0;height:1px}
+#ring{position:absolute;left:50%;top:50%;width:70px;height:70px;border-radius:50%;border:1px dashed rgba(120,140,175,.35);transform:translate(-50%,-50%)}
+#dot{position:absolute;left:50%;top:50%;width:26px;height:26px;border-radius:50%;background:var(--accent);box-shadow:0 0 18px rgba(56,167,242,.5);transform:translate(-50%,-50%)}
+.readout{font:600 clamp(36px,12vw,64px)/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;text-align:center}
+.sub{text-align:center;font-size:12px;color:var(--faint);letter-spacing:.14em;margin-bottom:8px}
+.card{margin-top:16px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.02);padding:2px 16px}
+.row{display:flex;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.row:last-child{border-bottom:0}
+.k{flex:0 0 110px;color:var(--faint)}
+.v{flex:1;min-width:0;word-break:break-word}
+button{display:block;width:100%;margin-top:14px;padding:13px 16px;border-radius:14px;border:1px solid rgba(56,167,242,.45);background:rgba(56,167,242,.12);color:var(--ink);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+button[hidden]{display:none}
+button.alt{border-color:var(--line);background:rgba(255,255,255,.03);font-weight:500}
+.note{margin:10px 0 0;font-size:12px;color:var(--faint)}
+a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:none;font-size:14px}
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<main>
+<h1>水平仪</h1>
+<p class="lead">把手机平放在桌面上，圆点回到中心就是水平。</p>
+<div class="level"><div id="ring"></div><div id="dot"></div></div>
+<div class="readout" id="tilt">0°</div>
+<div class="sub">总倾斜</div>
+<div class="card">
+  <div class="row"><span class="k">左右 (γ)</span><span class="v" id="g">—</span></div>
+  <div class="row"><span class="k">前后 (β)</span><span class="v" id="b">—</span></div>
+  <div class="row"><span class="k">方向 (α)</span><span class="v" id="a">—</span></div>
+</div>
+<button id="enable">开启传感器</button>
+<button id="cal" class="alt" hidden>校准（当前位置为 0°）</button>
+<p class="note" id="hint"></p>
+<a class="back" href="/">← 返回 Relax</a>
+</main>
+<script>
+(function () {
+  var level = document.querySelector(".level");
+  var dot = document.getElementById("dot");
+  var tilt = document.getElementById("tilt");
+  var gEl = document.getElementById("g");
+  var bEl = document.getElementById("b");
+  var aEl = document.getElementById("a");
+  var enable = document.getElementById("enable");
+  var cal = document.getElementById("cal");
+  var hint = document.getElementById("hint");
+
+  var baseB = 0, baseG = 0, lastB = 0, lastG = 0;
+  var has = false;
+
+  function onOrient(e) {
+    if (e.beta == null && e.gamma == null) return;
+    has = true;
+    lastB = e.beta || 0;
+    lastG = e.gamma || 0;
+    var rb = lastB - baseB;
+    var rg = lastG - baseG;
+
+    gEl.textContent = (Math.round(rg * 10) / 10) + "°";
+    bEl.textContent = (Math.round(rb * 10) / 10) + "°";
+    aEl.textContent = e.alpha != null ? Math.round(e.alpha) + "°" : "—";
+
+    var size = level.clientWidth;
+    var max = size / 2 - 30;
+    var dx = Math.max(-1, Math.min(1, rg / 30)) * max;
+    var dy = Math.max(-1, Math.min(1, rb / 30)) * max;
+    dot.style.transform = "translate(-50%,-50%) translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px)";
+
+    var cos = Math.cos(rb * Math.PI / 180) * Math.cos(rg * Math.PI / 180);
+    cos = Math.max(-1, Math.min(1, cos));
+    tilt.textContent = Math.round(Math.acos(cos) * 180 / Math.PI) + "°";
+  }
+
+  function start() {
+    if (enable) enable.hidden = true;
+    if (cal) cal.hidden = false;
+    window.addEventListener("deviceorientation", onOrient, true);
+    hint.textContent = "传感器已开启 · 若数字不动，请确认设备有陀螺仪";
+  }
+
+  if (typeof DeviceOrientationEvent === "undefined") {
+    enable.hidden = true;
+    hint.textContent = "这个浏览器不支持方向传感器";
+    return;
+  }
+  if (typeof DeviceOrientationEvent.requestPermission === "function") {
+    enable.addEventListener("click", function () {
+      DeviceOrientationEvent.requestPermission().then(function (s) {
+        if (s === "granted") start();
+        else hint.textContent = "没有拿到传感器权限";
+      }).catch(function () {
+        hint.textContent = "请求权限失败（需要 HTTPS + 用户手势）";
+      });
+    });
+  } else {
+    start();
+  }
+
+  cal.addEventListener("click", function () {
+    baseB = lastB; baseG = lastG;
+    hint.textContent = "已把当前角度校准为 0°";
+  });
+})();
+</script>
+</body>
+</html>

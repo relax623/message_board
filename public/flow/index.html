@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#050814">
+<title>文字流动 · Relax</title>
+<style>
+:root{--bg:#050814;--ink:#f2f5fa;--muted:#8e9bb3;--faint:#5a6680;--accent:#38a7f2;--line:rgba(120,140,175,.18)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+.glow{position:fixed;inset:0;pointer-events:none;background:radial-gradient(58% 42% at 6% 2%,rgba(31,154,190,.22),transparent 70%),radial-gradient(55% 45% at 97% 98%,rgba(108,58,190,.28),transparent 70%)}
+main{position:relative;max-width:640px;margin:0 auto;padding:28px 18px 44px}
+h1{font-size:12px;letter-spacing:.18em;color:var(--faint);font-weight:600;margin:0 0 6px}
+.lead{margin:0 0 16px;color:var(--muted);font-size:13.5px}
+textarea{display:block;width:100%;min-height:96px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.02);color:var(--ink);font:inherit;font-size:15px;resize:vertical}
+.ctl{display:flex;align-items:center;gap:12px;margin:16px 0 0;font-size:13px;color:var(--muted)}
+input[type=range]{flex:1;accent-color:var(--accent)}
+#spdval{flex:0 0 auto;font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+button#go{display:block;width:100%;margin-top:18px;padding:14px 16px;border-radius:14px;border:1px solid rgba(56,167,242,.45);background:rgba(56,167,242,.12);color:var(--ink);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:none;font-size:14px}
+#stage{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;overflow:hidden;touch-action:manipulation;z-index:10}
+#stage[hidden]{display:none}
+#track{display:inline-block;white-space:nowrap;font:700 clamp(28px,9vw,64px)/1.2 -apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;color:var(--ink);will-change:transform}
+#tip{position:absolute;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:11px;color:var(--faint);opacity:.7}
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<main>
+<h1>文字流动</h1>
+<p class="lead">输入一段文字，它会像跑马灯一样在屏幕上滚动。</p>
+<textarea id="txt" placeholder="输入要流动播放的文字…">Relax Hub · 你好，世界</textarea>
+<div class="ctl">
+  <span>速度</span>
+  <input type="range" id="spd" min="40" max="500" value="160">
+  <span id="spdval">160 px/s</span>
+</div>
+<button type="button" id="go">开始流动</button>
+<a class="back" href="/">← 返回 Relax</a>
+</main>
+
+<div id="stage" hidden>
+  <div id="track"></div>
+  <div id="tip">点一下返回</div>
+</div>
+
+<script>
+(function () {
+  var txt = document.getElementById("txt");
+  var spd = document.getElementById("spd");
+  var spdval = document.getElementById("spdval");
+  var go = document.getElementById("go");
+  var stage = document.getElementById("stage");
+  var track = document.getElementById("track");
+
+  var raf = null, x = 0, last = 0, speed = 160;
+
+  function loop(now) {
+    var dt = Math.min((now - last) / 1000, 0.1);
+    last = now;
+    x -= speed * dt;
+    if (x < -track.scrollWidth) x = stage.clientWidth;
+    track.style.transform = "translate3d(" + x.toFixed(1) + "px,0,0)";
+    raf = requestAnimationFrame(loop);
+  }
+
+  go.addEventListener("click", function () {
+    var t = txt.value.trim();
+    if (!t) t = "你好，Relax";
+    track.textContent = t;
+    stage.hidden = false;
+    speed = Number(spd.value) || 160;
+    requestAnimationFrame(function () {
+      x = stage.clientWidth;
+      last = performance.now();
+      raf = requestAnimationFrame(loop);
+    });
+  });
+
+  function stop() {
+    if (raf) cancelAnimationFrame(raf);
+    raf = null;
+    stage.hidden = true;
+  }
+  stage.addEventListener("click", stop);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") stop(); });
+
+  spd.addEventListener("input", function () {
+    speed = Number(spd.value) || 160;
+    spdval.textContent = spd.value + " px/s";
+  });
+})();
+</script>
+</body>
+</html>
