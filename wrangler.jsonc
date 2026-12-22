@@ -2,6 +2,7 @@
   // Cloudflare Workers 静态资源配置：只发布 public/ 目录
   // 与 Belmo 上的 app.py 互不干扰
   "name": "message-board",
+  "main": "src/index.js",
   "compatibility_date": "2026-12-08",
   "assets": {
     "directory": "./public"
