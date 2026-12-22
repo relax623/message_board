@@ -40,8 +40,8 @@ a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:
 <p class="lead">输入一段文字，全屏跑马灯滚动。默认黑底白字。</p>
 <textarea id="txt" placeholder="输入要流动播放的文字…">Relax Hub · 你好，世界</textarea>
 
-<div class="ctl"><span>速度</span><input type="range" id="spd" min="40" max="800" value="200"><span class="val" id="spdval">200 px/s</span></div>
-<div class="ctl"><span>字号</span><input type="range" id="size" min="50" max="220" value="110"><span class="val" id="sizeval">110%</span></div>
+<div class="ctl"><span>速度</span><input type="range" id="spd" min="0" max="800" value="200"><span class="val" id="spdval">200 px/s</span></div>
+<div class="ctl"><span>字号</span><input type="range" id="size" min="40" max="400" value="250"><span class="val" id="sizeval">250%</span></div>
 <div class="ctl"><span>字体</span>
   <select id="font">
     <option value="sans">无衬线</option>
@@ -124,10 +124,12 @@ a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:
     track.style.fontSize = (Number(size.value) / 100 * 18) + "vmin";
     stage.style.background = bg.value || "#000000";
     stage.hidden = false;
-    speed = Number(spd.value) || 200;
+    speed = Number(spd.value);
+    if (isNaN(speed)) speed = 200;
 
     requestAnimationFrame(function () {
-      x = stage.clientWidth;
+      if (speed <= 0) x = Math.max(0, (stage.clientWidth - track.scrollWidth) / 2);
+      else x = stage.clientWidth;
       last = performance.now();
       raf = requestAnimationFrame(loop);
     });
@@ -161,8 +163,9 @@ a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:
   });
 
   spd.addEventListener("input", function () {
-    speed = Number(spd.value) || 200;
-    spdval.textContent = spd.value + " px/s";
+    var v = Number(spd.value);
+    speed = isNaN(v) ? 200 : v;
+    spdval.textContent = v === 0 ? "不动" : spd.value + " px/s";
   });
   size.addEventListener("input", function () {
     sizeval.textContent = size.value + "%";
