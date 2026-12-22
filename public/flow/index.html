@@ -14,29 +14,52 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,
 main{position:relative;max-width:640px;margin:0 auto;padding:28px 18px 44px}
 h1{font-size:12px;letter-spacing:.18em;color:var(--faint);font-weight:600;margin:0 0 6px}
 .lead{margin:0 0 16px;color:var(--muted);font-size:13.5px}
-textarea{display:block;width:100%;min-height:96px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.02);color:var(--ink);font:inherit;font-size:15px;resize:vertical}
-.ctl{display:flex;align-items:center;gap:12px;margin:16px 0 0;font-size:13px;color:var(--muted)}
+textarea{display:block;width:100%;min-height:84px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.02);color:var(--ink);font:inherit;font-size:15px;resize:vertical}
+.ctl{display:flex;align-items:center;gap:12px;margin:14px 0 0;font-size:13px;color:var(--muted)}
+.ctl > span:first-child{flex:0 0 44px;color:var(--faint)}
 input[type=range]{flex:1;accent-color:var(--accent)}
-#spdval{flex:0 0 auto;font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+.val{flex:0 0 auto;font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.pick{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:13px;color:var(--muted)}
+.pick input[type=color]{width:34px;height:26px;padding:0;border:0;background:none}
+.checks{display:flex;gap:18px;margin-top:14px;font-size:13px;color:var(--muted)}
+.checks label{display:flex;align-items:center;gap:6px}
+select{background:rgba(255,255,255,.03);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-family:inherit;font-size:13px}
 button#go{display:block;width:100%;margin-top:18px;padding:14px 16px;border-radius:14px;border:1px solid rgba(56,167,242,.45);background:rgba(56,167,242,.12);color:var(--ink);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
 a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:none;font-size:14px}
-#stage{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;overflow:hidden;touch-action:manipulation;z-index:10}
+#stage{position:fixed;inset:0;background:#000;display:flex;align-items:center;overflow:hidden;touch-action:manipulation;z-index:10}
 #stage[hidden]{display:none}
-#track{display:inline-block;white-space:nowrap;font:700 clamp(28px,9vw,64px)/1.2 -apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;color:var(--ink);will-change:transform}
-#tip{position:absolute;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:11px;color:var(--faint);opacity:.7}
+#track{display:inline-block;white-space:nowrap;font-weight:700;font-size:18vmin;color:#fff;will-change:transform}
+#tip{position:absolute;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:11px;color:rgba(255,255,255,.4);pointer-events:none}
 </style>
 </head>
 <body>
 <div class="glow"></div>
 <main>
 <h1>文字流动</h1>
-<p class="lead">输入一段文字，它会像跑马灯一样在屏幕上滚动。</p>
+<p class="lead">输入一段文字，全屏跑马灯滚动。默认黑底白字。</p>
 <textarea id="txt" placeholder="输入要流动播放的文字…">Relax Hub · 你好，世界</textarea>
-<div class="ctl">
-  <span>速度</span>
-  <input type="range" id="spd" min="40" max="500" value="160">
-  <span id="spdval">160 px/s</span>
+
+<div class="ctl"><span>速度</span><input type="range" id="spd" min="40" max="800" value="200"><span class="val" id="spdval">200 px/s</span></div>
+<div class="ctl"><span>字号</span><input type="range" id="size" min="50" max="220" value="110"><span class="val" id="sizeval">110%</span></div>
+<div class="ctl"><span>字体</span>
+  <select id="font">
+    <option value="sans">无衬线</option>
+    <option value="mono">等宽</option>
+    <option value="serif">衬线</option>
+  </select>
 </div>
+
+<div class="cols">
+  <label class="pick"><span>文字颜色</span><input type="color" id="fg" value="#ffffff"></label>
+  <label class="pick"><span>背景颜色</span><input type="color" id="bg" value="#000000"></label>
+</div>
+
+<div class="checks">
+  <label><input type="checkbox" id="fs" checked> 全屏</label>
+  <label><input type="checkbox" id="ls" checked> 横屏</label>
+</div>
+
 <button type="button" id="go">开始流动</button>
 <a class="back" href="/">← 返回 Relax</a>
 </main>
@@ -51,11 +74,25 @@ a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:
   var txt = document.getElementById("txt");
   var spd = document.getElementById("spd");
   var spdval = document.getElementById("spdval");
+  var size = document.getElementById("size");
+  var sizeval = document.getElementById("sizeval");
+  var font = document.getElementById("font");
+  var fg = document.getElementById("fg");
+  var bg = document.getElementById("bg");
+  var fs = document.getElementById("fs");
+  var ls = document.getElementById("ls");
   var go = document.getElementById("go");
   var stage = document.getElementById("stage");
   var track = document.getElementById("track");
+  var tip = document.getElementById("tip");
 
-  var raf = null, x = 0, last = 0, speed = 160;
+  var FONTS = {
+    sans: '-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif',
+    mono: 'ui-monospace,SFMono-Regular,Menlo,monospace',
+    serif: 'Georgia,"Times New Roman","Songti SC",serif'
+  };
+
+  var raf = null, x = 0, last = 0, speed = 200;
 
   function loop(now) {
     var dt = Math.min((now - last) / 1000, 0.1);
@@ -66,30 +103,69 @@ a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:
     raf = requestAnimationFrame(loop);
   }
 
+  function tryLandscape() {
+    if (!screen.orientation || !screen.orientation.lock) {
+      tip.textContent = "这个浏览器不支持自动横屏，手动把手机横过来吧";
+      return;
+    }
+    screen.orientation.lock("landscape").then(function () {
+      tip.textContent = "点一下返回";
+    }).catch(function () {
+      tip.textContent = "横屏锁定失败，手动把手机横过来吧";
+    });
+  }
+
   go.addEventListener("click", function () {
     var t = txt.value.trim();
     if (!t) t = "你好，Relax";
     track.textContent = t;
+    track.style.color = fg.value || "#ffffff";
+    track.style.fontFamily = FONTS[font.value] || FONTS.sans;
+    track.style.fontSize = (Number(size.value) / 100 * 18) + "vmin";
+    stage.style.background = bg.value || "#000000";
     stage.hidden = false;
-    speed = Number(spd.value) || 160;
+    speed = Number(spd.value) || 200;
+
     requestAnimationFrame(function () {
       x = stage.clientWidth;
       last = performance.now();
       raf = requestAnimationFrame(loop);
     });
+
+    var wantLs = ls.checked;
+    if (fs.checked && document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().then(function () {
+        if (wantLs) tryLandscape();
+      }).catch(function () {
+        if (wantLs) tryLandscape();
+      });
+    } else if (wantLs) {
+      tryLandscape();
+    }
   });
 
   function stop() {
     if (raf) cancelAnimationFrame(raf);
     raf = null;
     stage.hidden = true;
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(function () {});
+    }
+    try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
   }
+
   stage.addEventListener("click", stop);
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") stop(); });
+  document.addEventListener("fullscreenchange", function () {
+    if (!document.fullscreenElement && !stage.hidden) stop();
+  });
 
   spd.addEventListener("input", function () {
-    speed = Number(spd.value) || 160;
+    speed = Number(spd.value) || 200;
     spdval.textContent = spd.value + " px/s";
+  });
+  size.addEventListener("input", function () {
+    sizeval.textContent = size.value + "%";
   });
 })();
 </script>
