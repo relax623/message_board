@@ -1,6 +1,7 @@
 // /ip —— 返回访问者的出口 IP 及归属信息（类似 api.ipify.org，但更丰富）
 //   curl https://go.relaxhub.top/ip                 → 纯文本 IP
 //   curl "https://go.relaxhub.top/ip?format=json"   → JSON（国家、省市、ASN、运营商、时区、CF 节点等）
+//   https://go.relaxhub.top/ip?format=html          → 信息卡片页（浏览器默认也会得到 HTML）
 //   浏览器打开                                       → 信息卡片页
 // public/ 下的静态资源优先提供；没命中资源时才会执行到这里。
 
@@ -178,9 +179,9 @@ export default {
 
       const d = collect(request);
       const wantsJson = path === "/ip.json" || url.searchParams.get("format") === "json";
-      const wantsHtml = !wantsJson
-        && url.searchParams.get("format") !== "text"
-        && (request.headers.get("accept") || "").includes("text/html");
+      const fmt = url.searchParams.get("format");
+      const wantsHtml = fmt === "html"
+        || (!wantsJson && fmt !== "text" && (request.headers.get("accept") || "").includes("text/html"));
 
       if (wantsHtml) {
         return new Response(request.method === "HEAD" ? null : htmlPage(d), {
