@@ -4,98 +4,109 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#050814">
 <title>全屏时钟 · Relax</title>
 <style>
-:root{--ink:#f2f5fa;--muted:#8e9bb3;--faint:#5a6680;--accent:#38a7f2;--line:rgba(120,140,175,.18)}
+:root{--bg:#050814;--ink:#f2f5fa;--muted:#8e9bb3;--faint:#5a6680;--accent:#38a7f2;--line:rgba(120,140,175,.18)}
 *{box-sizing:border-box}
-html,body{height:100%}
-body{margin:0;background:#000;color:var(--ink);display:flex;align-items:center;justify-content:center;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+.glow{position:fixed;inset:0;pointer-events:none;background:radial-gradient(58% 42% at 6% 2%,rgba(31,154,190,.22),transparent 70%),radial-gradient(55% 45% at 97% 98%,rgba(108,58,190,.28),transparent 70%)}
+main{position:relative;max-width:640px;margin:0 auto;padding:28px 18px 44px}
+h1{font-size:12px;letter-spacing:.18em;color:var(--faint);font-weight:600;margin:0 0 6px}
+.lbl{font-size:12px;letter-spacing:.14em;color:var(--faint);margin:18px 0 8px;font-weight:600}
+.styles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.style-btn{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.02);color:var(--ink);font-family:inherit;font-size:14px;text-align:left;cursor:pointer}
+.style-btn.on{border-color:rgba(56,167,242,.6);background:rgba(56,167,242,.12)}
+.checks{display:flex;gap:18px;margin-top:16px;font-size:13px;color:var(--muted)}
+.checks label{display:flex;align-items:center;gap:6px}
+button#open{display:block;width:100%;margin-top:18px;padding:14px 16px;border-radius:14px;border:1px solid rgba(56,167,242,.45);background:rgba(56,167,242,.12);color:var(--ink);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:none;font-size:14px}
+#view{position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;z-index:10;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+#view[hidden]{display:none}
 #clock{text-align:center;padding:0 14px}
 .time-row{display:flex;align-items:baseline;justify-content:center;line-height:1}
 .hm{font-variant-numeric:tabular-nums;line-height:.95}
 .ss{font-variant-numeric:tabular-nums}
 .date{margin-top:14px;font-size:13px;letter-spacing:.1em;color:var(--muted)}
-.hint{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;font-size:11px;color:var(--faint);opacity:.6;pointer-events:none}
-.bar{position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;display:flex;gap:8px;z-index:5;opacity:.45}
-.bar button{appearance:none;-webkit-appearance:none;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#dfe6f0;font-family:inherit;font-size:12px;line-height:1;padding:7px 11px;border-radius:999px;cursor:pointer}
-.bar button:active{background:rgba(255,255,255,.14)}
-.toast{position:fixed;left:0;right:0;top:calc(14px + env(safe-area-inset-top));text-align:center;font-size:12px;color:var(--muted);opacity:0;transition:opacity .2s ease;pointer-events:none;z-index:6}
-.toast.show{opacity:1}
 
-/* 样式 1 · Vlog 极简 */
-body[data-style="vlog"] .hm{font:200 clamp(72px,26vmin,180px)/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.04em}
-body[data-style="vlog"] .ss{font:400 clamp(16px,4.5vmin,28px)/1 "Helvetica Neue",Arial,sans-serif;color:var(--muted);margin-left:10px;letter-spacing:.04em}
-body[data-style="vlog"] .date{letter-spacing:.3em;font-size:11px;text-transform:uppercase}
+#view[data-style="vlog"] .hm{font:200 clamp(72px,26vmin,180px)/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.04em}
+#view[data-style="vlog"] .ss{font:400 clamp(16px,4.5vmin,28px)/1 "Helvetica Neue",Arial,sans-serif;color:var(--muted);margin-left:10px;letter-spacing:.04em}
+#view[data-style="vlog"] .date{letter-spacing:.3em;font-size:11px;text-transform:uppercase}
 
-/* 样式 2 · 翻页卡片 */
-body[data-style="flip"] .hm{display:inline-block;font:700 clamp(54px,19vmin,140px)/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.02em;padding:.05em .12em;background:#16161a;border:1px solid #2a2a30;border-radius:20px;box-shadow:0 12px 34px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06)}
-body[data-style="flip"] .ss{display:inline-block;font:600 clamp(20px,6.5vmin,34px)/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:.35em .45em;margin-left:10px;background:#16161a;border:1px solid #2a2a30;border-radius:12px;color:#9fb0c8}
-body[data-style="flip"] .date{color:#8793a8;letter-spacing:.16em}
+#view[data-style="flip"] .hm{display:inline-block;font:700 clamp(54px,19vmin,140px)/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.02em;padding:.05em .12em;background:#16161a;border:1px solid #2a2a30;border-radius:20px;box-shadow:0 12px 34px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06)}
+#view[data-style="flip"] .ss{display:inline-block;font:600 clamp(20px,6.5vmin,34px)/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:.35em .45em;margin-left:10px;background:#16161a;border:1px solid #2a2a30;border-radius:12px;color:#9fb0c8}
+#view[data-style="flip"] .date{color:#8793a8;letter-spacing:.16em}
 
-/* 样式 3 · 霓虹 */
-body[data-style="neon"] .hm{font:600 clamp(72px,26vmin,180px)/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.03em;background:linear-gradient(90deg,#38a7f2,#a855f7,#ec4899);-webkit-background-clip:text;background-clip:text;color:transparent}
-body[data-style="neon"] .ss{font:500 clamp(16px,4.5vmin,28px)/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#7fb6ff;margin-left:10px}
-body[data-style="neon"] .date{color:#7a8bb5}
+#view[data-style="neon"] .hm{font:600 clamp(72px,26vmin,180px)/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.03em;background:linear-gradient(90deg,#38a7f2,#a855f7,#ec4899);-webkit-background-clip:text;background-clip:text;color:transparent}
+#view[data-style="neon"] .ss{font:500 clamp(16px,4.5vmin,28px)/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#7fb6ff;margin-left:10px}
+#view[data-style="neon"] .date{color:#7a8bb5}
 
-/* 样式 4 · 衬线 */
-body[data-style="serif"] .hm{font-family:Georgia,"Times New Roman","Songti SC",serif;font-weight:400;font-size:clamp(64px,22vmin,160px);letter-spacing:.01em}
-body[data-style="serif"] .ss{font-family:Georgia,"Times New Roman","Songti SC",serif;font-size:clamp(16px,4.5vmin,28px);color:var(--muted);margin-left:10px}
-body[data-style="serif"] .date{font-family:Georgia,"Times New Roman","Songti SC",serif;font-style:italic;letter-spacing:.08em}
+#view[data-style="serif"] .hm{font-family:Georgia,"Times New Roman","Songti SC",serif;font-weight:400;font-size:clamp(64px,22vmin,160px);letter-spacing:.01em}
+#view[data-style="serif"] .ss{font-family:Georgia,"Times New Roman","Songti SC",serif;font-size:clamp(16px,4.5vmin,28px);color:var(--muted);margin-left:10px}
+#view[data-style="serif"] .date{font-family:Georgia,"Times New Roman","Songti SC",serif;font-style:italic;letter-spacing:.08em}
 
-/* 样式 5 · 极简 */
-body[data-style="minimal"]{align-items:flex-start;justify-content:flex-start}
-body[data-style="minimal"] #clock{text-align:left;padding:28px 22px}
-body[data-style="minimal"] .hm{font:500 clamp(22px,7vw,34px)/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);letter-spacing:.08em}
-body[data-style="minimal"] .ss{font:500 clamp(22px,7vw,34px)/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--faint);margin-left:6px}
-body[data-style="minimal"] .date{font-size:12px;margin-top:4px}
+#view[data-style="minimal"]{align-items:flex-start;justify-content:flex-start}
+#view[data-style="minimal"] #clock{text-align:left;padding:28px 22px}
+#view[data-style="minimal"] .hm{font:500 clamp(22px,7vw,34px)/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);letter-spacing:.08em}
+#view[data-style="minimal"] .ss{font:500 clamp(22px,7vw,34px)/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--faint);margin-left:6px}
+#view[data-style="minimal"] .date{font-size:12px;margin-top:4px}
 </style>
 </head>
-<body data-style="vlog">
-<div class="bar">
-  <button type="button" id="fs">全屏</button>
-  <button type="button" id="ls">横屏</button>
+<body>
+<div class="glow"></div>
+<main>
+<h1>全屏时钟</h1>
+<div class="lbl">样式</div>
+<div class="styles">
+  <button type="button" class="style-btn" data-style="vlog">Vlog</button>
+  <button type="button" class="style-btn" data-style="flip">翻页</button>
+  <button type="button" class="style-btn" data-style="neon">霓虹</button>
+  <button type="button" class="style-btn" data-style="serif">衬线</button>
+  <button type="button" class="style-btn" data-style="minimal">极简</button>
 </div>
-<div class="toast" id="toast"></div>
-<div id="clock">
-  <div class="time-row">
-    <span class="hm" id="hm">--:--</span>
-    <span class="ss" id="ss">--</span>
+<div class="checks">
+  <label><input type="checkbox" id="fs" checked> 全屏</label>
+  <label><input type="checkbox" id="ls" checked> 横屏</label>
+</div>
+<button type="button" id="open">打开时钟</button>
+<a class="back" href="/">← 返回 Relax</a>
+</main>
+
+<div id="view" hidden data-style="vlog">
+  <div id="clock">
+    <div class="time-row">
+      <span class="hm" id="hm">--:--</span>
+      <span class="ss" id="ss">--</span>
+    </div>
+    <div class="date" id="date"></div>
   </div>
-  <div class="date" id="date"></div>
 </div>
-<div class="hint" id="hint"></div>
 <script>
 (function () {
+  var STYLES = ["vlog", "flip", "neon", "serif", "minimal"];
+  var view = document.getElementById("view");
   var hmEl = document.getElementById("hm");
   var ssEl = document.getElementById("ss");
   var dateEl = document.getElementById("date");
-  var hint = document.getElementById("hint");
-  var toastEl = document.getElementById("toast");
-  var fsBtn = document.getElementById("fs");
-  var lsBtn = document.getElementById("ls");
+  var fs = document.getElementById("fs");
+  var ls = document.getElementById("ls");
+  var openBtn = document.getElementById("open");
+  var btns = document.querySelectorAll(".style-btn");
 
-  var STYLES = ["vlog", "flip", "neon", "serif", "minimal"];
-  var NAMES = ["Vlog", "翻页", "霓虹", "衬线", "极简"];
-  var i = 0;
-  try { i = Number(localStorage.getItem("clock_style") || "0") || 0; } catch (e) {}
-  if (i < 0 || i >= STYLES.length) i = 0;
+  var cur = 0;
+  try { cur = Number(localStorage.getItem("clock_style") || "0") || 0; } catch (e) {}
+  if (cur < 0 || cur >= STYLES.length) cur = 0;
 
-  function apply() {
-    document.body.dataset.style = STYLES[i];
-    hint.textContent = "← 左右滑动换样式 · " + NAMES[i] + "（" + (i + 1) + "/" + STYLES.length + "） →";
-    try { localStorage.setItem("clock_style", String(i)); } catch (e) {}
+  function setStyle(n) {
+    cur = (n + STYLES.length) % STYLES.length;
+    view.dataset.style = STYLES[cur];
+    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle("on", btns[i].dataset.style === STYLES[cur]);
+    try { localStorage.setItem("clock_style", String(cur)); } catch (e) {}
   }
-  function next() { i = (i + 1) % STYLES.length; apply(); }
-  function prev() { i = (i - 1 + STYLES.length) % STYLES.length; apply(); }
-
-  var toastTimer = null;
-  function toast(msg) {
-    toastEl.textContent = msg;
-    toastEl.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2200);
+  for (var i = 0; i < btns.length; i++) {
+    (function (b) { b.addEventListener("click", function () { setStyle(STYLES.indexOf(b.dataset.style)); }); })(btns[i]);
   }
+  setStyle(cur);
 
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
   var DAYS = ["日", "一", "二", "三", "四", "五", "六"];
@@ -105,46 +116,69 @@ body[data-style="minimal"] .date{font-size:12px;margin-top:4px}
     ssEl.textContent = pad(d.getSeconds());
     dateEl.textContent = d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日 星期" + DAYS[d.getDay()];
   }
-  tick();
-  setInterval(tick, 200);
+
+  var timer = null;
+  function startTicker() { tick(); if (!timer) timer = setInterval(tick, 200); }
+  function stopTicker() { if (timer) { clearInterval(timer); timer = null; } }
+
+  function tryLandscape() {
+    if (!screen.orientation || !screen.orientation.lock) return;
+    screen.orientation.lock("landscape").catch(function () {});
+  }
+
+  function openView() {
+    view.hidden = false;
+    startTicker();
+    var wantLs = ls.checked;
+    if (fs.checked && document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().then(function () {
+        if (wantLs) tryLandscape();
+      }).catch(function () {
+        if (wantLs) tryLandscape();
+      });
+    } else if (wantLs) {
+      tryLandscape();
+    }
+  }
+
+  function closeView() {
+    view.hidden = true;
+    stopTicker();
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
+    try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
+  }
+
+  openBtn.addEventListener("click", openView);
+
+  var lastSwipe = 0;
+  view.addEventListener("click", function () {
+    if (Date.now() - lastSwipe < 400) return;
+    closeView();
+  });
+  document.addEventListener("fullscreenchange", function () {
+    if (!document.fullscreenElement && !view.hidden) closeView();
+  });
 
   var sx = 0, sy = 0, tracking = false;
-  window.addEventListener("touchstart", function (e) {
+  view.addEventListener("touchstart", function (e) {
     var t = e.touches[0]; sx = t.clientX; sy = t.clientY; tracking = true;
   }, { passive: true });
-  window.addEventListener("touchend", function (e) {
+  view.addEventListener("touchend", function (e) {
     if (!tracking) return; tracking = false;
     var t = e.changedTouches[0];
     var dx = t.clientX - sx, dy = t.clientY - sy;
-    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { if (dx < 0) next(); else prev(); }
-  }, { passive: true });
-  window.addEventListener("keydown", function (e) {
-    if (e.key === "ArrowRight") next();
-    if (e.key === "ArrowLeft") prev();
-  });
-
-  document.addEventListener("fullscreenchange", function () {
-    fsBtn.textContent = document.fullscreenElement ? "退出全屏" : "全屏";
-  });
-
-  fsBtn.addEventListener("click", function () {
-    if (document.fullscreenElement) { document.exitFullscreen(); return; }
-    if (document.documentElement.requestFullscreen) {
-      document.documentElement.requestFullscreen().catch(function () { toast("这个浏览器不支持全屏"); });
-    } else { toast("这个浏览器不支持全屏"); }
-  });
-
-  lsBtn.addEventListener("click", function () {
-    function lock() {
-      if (!screen.orientation || !screen.orientation.lock) { toast("不支持自动横屏，手动把手机横过来吧"); return; }
-      screen.orientation.lock("landscape").then(function () { toast("已锁定横屏"); }).catch(function () { toast("锁横屏失败，手动横过来吧"); });
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+      setStyle(cur + (dx < 0 ? 1 : -1));
+      lastSwipe = Date.now();
     }
-    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-      document.documentElement.requestFullscreen().then(lock).catch(lock);
-    } else { lock(); }
-  });
+  }, { passive: true });
 
-  apply();
+  document.addEventListener("keydown", function (e) {
+    if (view.hidden) return;
+    if (e.key === "ArrowRight") setStyle(cur + 1);
+    if (e.key === "ArrowLeft") setStyle(cur - 1);
+    if (e.key === "Escape") closeView();
+  });
 })();
 </script>
 </body>
