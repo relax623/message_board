@@ -101,6 +101,38 @@
     margin: clamp(14px, 4vw, 26px) 0;
     background: linear-gradient(90deg, transparent, var(--line) 10%, var(--line) 90%, transparent);
   }
+  .tools {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .tool {
+    display: block;
+    padding: 14px 16px 13px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    text-decoration: none;
+    color: inherit;
+    background: rgba(255, 255, 255, .015);
+    transition: background .18s ease, transform .18s ease;
+  }
+  .tool:hover, .tool:focus-visible {
+    background: rgba(255, 255, 255, .045);
+    transform: translateY(-1px);
+  }
+  .tool:focus-visible { outline: 2px solid rgba(56, 167, 242, .55); outline-offset: 2px; }
+  .tool .t-name {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: .01em;
+  }
+  .tool .t-desc {
+    display: block;
+    margin-top: 3px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
   footer {
     position: relative;
     z-index: 1;
@@ -135,8 +167,19 @@
     <p class="sub">Explore · Create · Connect</p>
     <p class="domain">relaxhub.top</p>
   </a>
+  <div class="divider"></div>
+  <nav class="tools">
+    <a class="tool" href="/ip">
+      <span class="t-name">IP 查询</span>
+      <span class="t-desc">出口 IP · 归属地 · 运营商</span>
+    </a>
+    <a class="tool" href="/me/">
+      <span class="t-name">浏览器透视</span>
+      <span class="t-desc">屏幕 · 硬件 · 指纹</span>
+    </a>
+  </nav>
 </main>
-<footer>© <span id="y">2026</span> Relax · <a href="/ip">出口 IP</a></footer>
+<footer>© <span id="y">2026</span> Relax</footer>
 <script>
   document.getElementById('y').textContent = new Date().getFullYear();
 </script>
