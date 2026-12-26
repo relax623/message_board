@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#050814">
+<title>留言板 · Relax</title>
+<style>
+:root{--bg:#050814;--ink:#f2f5fa;--muted:#8e9bb3;--faint:#5a6680;--accent:#38a7f2;--line:rgba(120,140,175,.18)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+.glow{position:fixed;inset:0;pointer-events:none;background:radial-gradient(58% 42% at 6% 2%,rgba(31,154,190,.22),transparent 70%),radial-gradient(55% 45% at 97% 98%,rgba(108,58,190,.28),transparent 70%)}
+main{position:relative;max-width:640px;margin:0 auto;padding:28px 18px 44px}
+h1{font-size:12px;letter-spacing:.18em;color:var(--faint);font-weight:600;margin:0 0 6px}
+.lead{margin:0 0 14px;color:var(--muted);font-size:13.5px}
+input[type=text],input[type=password],textarea{display:block;width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.02);color:var(--ink);font:inherit;font-size:15px;margin-top:10px}
+textarea{min-height:88px;resize:vertical}
+button{display:block;width:100%;margin-top:12px;padding:13px 16px;border-radius:14px;border:1px solid rgba(56,167,242,.45);background:rgba(56,167,242,.12);color:var(--ink);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5}
+.note{margin:10px 0 0;font-size:13px;color:var(--muted);min-height:20px}
+.hp{display:none!important}
+#list{list-style:none;margin:20px 0 0;padding:0}
+.msg{border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.02);padding:12px 14px;margin-top:10px}
+.meta{display:flex;align-items:baseline;gap:10px;font-size:12px;color:var(--faint)}
+.who{color:var(--accent);font-size:13px;font-weight:600}
+.time{flex:1;min-width:0}
+.del{width:auto;margin:0;padding:0 2px;border:0;background:none;color:var(--faint);font:inherit;font-size:12px;font-weight:400;cursor:pointer}
+.del:hover{color:var(--ink)}
+.body{margin-top:6px;font-size:14.5px;white-space:pre-wrap;word-break:break-word}
+.empty{color:var(--faint);font-size:13px;padding:18px 0}
+a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:none;font-size:14px}
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<main>
+<h1>留言板</h1>
+
+<div id="login" hidden>
+  <p class="lead">输入口令进入</p>
+  <input type="password" id="pass" placeholder="口令" autocomplete="current-password">
+  <button type="button" id="loginBtn">进入</button>
+  <p class="note" id="loginMsg"></p>
+</div>
+
+<div id="board" hidden>
+  <form id="form" autocomplete="off">
+    <input type="text" id="name" maxlength="20" placeholder="昵称（可选）">
+    <textarea id="content" maxlength="200" placeholder="说点什么…"></textarea>
+    <input type="text" id="website" class="hp" tabindex="-1" autocomplete="off">
+    <button type="submit" id="send">留言</button>
+  </form>
+  <p class="note" id="msg"></p>
+  <ul id="list"></ul>
+</div>
+
+<a class="back" href="/">← 返回 Relax</a>
+</main>
+<script>
+(function () {
+  var loginBox = document.getElementById("login");
+  var boardBox = document.getElementById("board");
+  var passInput = document.getElementById("pass");
+  var loginBtn = document.getElementById("loginBtn");
+  var loginMsg = document.getElementById("loginMsg");
+  var form = document.getElementById("form");
+  var nameInput = document.getElementById("name");
+  var contentInput = document.getElementById("content");
+  var websiteInput = document.getElementById("website");
+  var note = document.getElementById("msg");
+  var list = document.getElementById("list");
+
+  function timeStr(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return iso || "";
+    return d.toLocaleString("zh-CN", { hour12: false });
+  }
+
+  function showLogin() { loginBox.hidden = false; boardBox.hidden = true; }
+
+  function render(messages) {
+    list.innerHTML = "";
+    if (!messages.length) {
+      var li0 = document.createElement("li");
+      li0.className = "empty";
+      li0.textContent = "还没有人留言。";
+      list.appendChild(li0);
+      return;
+    }
+    messages.forEach(function (m) {
+      var li = document.createElement("li");
+      li.className = "msg";
+      var meta = document.createElement("div");
+      meta.className = "meta";
+      var who = document.createElement("span");
+      who.className = "who";
+      who.textContent = m.name;
+      var tm = document.createElement("span");
+      tm.className = "time";
+      tm.textContent = timeStr(m.createdAt);
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "del";
+      del.textContent = "删除";
+      del.addEventListener("click", function () { remove(m.id); });
+      meta.appendChild(who);
+      meta.appendChild(tm);
+      meta.appendChild(del);
+      var body = document.createElement("div");
+      body.className = "body";
+      body.textContent = m.content;
+      li.appendChild(meta);
+      li.appendChild(body);
+      list.appendChild(li);
+    });
+  }
+
+  function load() {
+    return fetch("/api/guestbook", { cache: "no-store" }).then(function (r) {
+      if (r.status === 401) { showLogin(); return; }
+      return r.json().then(function (d) {
+        if (d && d.ok) {
+          loginBox.hidden = true;
+          boardBox.hidden = false;
+          render(d.messages || []);
+        }
+      });
+    }).catch(function () {});
+  }
+
+  loginBtn.addEventListener("click", function () {
+    loginMsg.textContent = "";
+    fetch("/api/guestbook/login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ pass: passInput.value })
+    }).then(function (r) {
+      if (r.ok) { load(); }
+      else { loginMsg.textContent = "口令不对"; }
+    }).catch(function () { loginMsg.textContent = "网络错了"; });
+  });
+  passInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") loginBtn.click();
+  });
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    note.textContent = "";
+    var content = contentInput.value.trim();
+    if (!content) { note.textContent = "写点什么吧"; return; }
+    fetch("/api/guestbook", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: nameInput.value, content: content, website: websiteInput.value })
+    }).then(function (r) {
+      return r.json().then(function (d) { return { s: r.status, d: d }; });
+    }).then(function (x) {
+      if (x.s === 200 && x.d.ok) {
+        contentInput.value = "";
+        note.textContent = "已发送";
+        load();
+      } else if (x.s === 429) {
+        note.textContent = "今天说太多啦，明天再来";
+      } else if (x.s === 401) {
+        showLogin();
+      } else {
+        note.textContent = "发送失败";
+      }
+    }).catch(function () { note.textContent = "网络错了"; });
+  });
+
+  function remove(id) {
+    if (!confirm("删除这条留言？")) return;
+    fetch("/api/guestbook/delete", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id: id })
+    }).then(function (r) { if (r.ok) load(); });
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>

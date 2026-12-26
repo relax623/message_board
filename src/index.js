@@ -141,10 +141,145 @@ function htmlPage(d) {
   ].join("\n");
 }
 
+// ───────── 留言板（D1 + 口令） ─────────
+const GB_COOKIE = "gb_auth";
+const GB_MAX_AGE = 60 * 60 * 24 * 30;
+const GB_NAME_MAX = 20;
+const GB_CONTENT_MAX = 200;
+const GB_DAILY_LIMIT = 5;
+let gbSchemaReady = false;
+
+async function sha256Hex(str) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(str)));
+  return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+}
+
+function gbSafeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+
+function gbCookieValue(request, name) {
+  const raw = request.headers.get("Cookie") || "";
+  const parts = raw.split(";");
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i].trim();
+    const eq = p.indexOf("=");
+    if (eq > 0 && p.slice(0, eq) === name) return p.slice(eq + 1);
+  }
+  return "";
+}
+
+async function gbToken(env) {
+  return await sha256Hex("relax-go-guestbook:" + (env.GUESTBOOK_PASS_HASH || ""));
+}
+
+async function gbAuthed(request, env) {
+  const tok = gbCookieValue(request, GB_COOKIE);
+  if (!tok) return false;
+  return gbSafeEqual(tok, await gbToken(env));
+}
+
+async function gbEnsure(env) {
+  if (gbSchemaReady) return;
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS messages (" +
+    "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+    "name TEXT NOT NULL, " +
+    "content TEXT NOT NULL, " +
+    "created_at TEXT NOT NULL, " +
+    "ip_hash TEXT)"
+  ).run();
+  gbSchemaReady = true;
+}
+
+function gbJson(data, status, extra) {
+  return new Response(JSON.stringify(data), {
+    status: status || 200,
+    headers: Object.assign({ "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }, extra || {}),
+  });
+}
+
+async function handleGuestbook(request, env, path) {
+  if (path === "/api/guestbook/login") {
+    if (request.method !== "POST") return gbJson({ ok: false }, 405);
+    let body = {};
+    try { body = await request.json(); } catch (e) {}
+    const hash = await sha256Hex(String(body.pass || ""));
+    const expected = env.GUESTBOOK_PASS_HASH || "";
+    if (!expected || !gbSafeEqual(hash, expected)) return gbJson({ ok: false, error: "wrong" }, 401);
+    const tok = await gbToken(env);
+    return gbJson({ ok: true }, 200, {
+      "set-cookie": GB_COOKIE + "=" + tok + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + GB_MAX_AGE,
+    });
+  }
+
+  if (path === "/api/guestbook/delete") {
+    if (request.method !== "POST") return gbJson({ ok: false }, 405);
+    if (!(await gbAuthed(request, env))) return gbJson({ ok: false, error: "auth" }, 401);
+    await gbEnsure(env);
+    let body = {};
+    try { body = await request.json(); } catch (e) {}
+    const id = Number(body.id);
+    if (!Number.isInteger(id) || id <= 0) return gbJson({ ok: false, error: "bad" }, 400);
+    await env.DB.prepare("DELETE FROM messages WHERE id = ?").bind(id).run();
+    return gbJson({ ok: true });
+  }
+
+  if (path === "/api/guestbook") {
+    if (!(await gbAuthed(request, env))) return gbJson({ ok: false, error: "auth" }, 401);
+    await gbEnsure(env);
+
+    if (request.method === "GET") {
+      const res = await env.DB.prepare("SELECT id, name, content, created_at FROM messages ORDER BY id DESC LIMIT 50").all();
+      const messages = (res.results || []).map(function (r) {
+        return { id: r.id, name: r.name, content: r.content, createdAt: r.created_at };
+      });
+      return gbJson({ ok: true, messages: messages });
+    }
+
+    if (request.method === "POST") {
+      let body = {};
+      try { body = await request.json(); } catch (e) { return gbJson({ ok: false, error: "bad" }, 400); }
+      if (String(body.website || "").trim() !== "") return gbJson({ ok: true });
+      const name = String(body.name || "").replace(/\s+/g, " ").trim().slice(0, GB_NAME_MAX) || "匿名";
+      const content = String(body.content || "").trim().slice(0, GB_CONTENT_MAX);
+      if (!content) return gbJson({ ok: false, error: "empty" }, 400);
+
+      const ip = request.headers.get("CF-Connecting-IP") || "";
+      const ipHash = (await sha256Hex("relax-gb-ip:" + ip)).slice(0, 16);
+      const cutoff = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+      const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM messages WHERE ip_hash = ? AND created_at > ?").bind(ipHash, cutoff).first();
+      if (row && row.n >= GB_DAILY_LIMIT) return gbJson({ ok: false, error: "rate" }, 429);
+
+      const now = new Date().toISOString();
+      await env.DB.prepare("INSERT INTO messages (name, content, created_at, ip_hash) VALUES (?, ?, ?, ?)").bind(name, content, now, ipHash).run();
+      return gbJson({ ok: true });
+    }
+
+    return gbJson({ ok: false }, 405);
+  }
+
+  return gbJson({ ok: false }, 404);
+}
+
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
+
+    if (path.indexOf("/api/guestbook") === 0) {
+      try {
+        return await handleGuestbook(request, env, path);
+      } catch (e) {
+        return new Response(JSON.stringify({ ok: false, error: "server" }), {
+          status: 500,
+          headers: { "content-type": "application/json; charset=utf-8" },
+        });
+      }
+    }
 
     if (path === "/ip" || path === "/ip.json") {
       if (request.method === "OPTIONS") {

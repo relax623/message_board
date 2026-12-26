@@ -6,5 +6,15 @@
   "compatibility_date": "2026-12-08",
   "assets": {
     "directory": "./public"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "relax-d1",
+      "database_id": "01914482-2a63-4faa-a376-16dc1b08555f"
+    }
+  ],
+  "vars": {
+    "GUESTBOOK_PASS_HASH": "90819958b5cddd452a5986f3b37c1225967d3c5b534ec9a164bc31f07aba5205"
   }
 }
