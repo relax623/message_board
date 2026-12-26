@@ -161,6 +161,15 @@ function gbSafeEqual(a, b) {
   return r === 0;
 }
 
+async function gbCheckPass(input, env) {
+  const hashes = String(env.GUESTBOOK_PASS_HASH || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+  if (!hashes.length) return false;
+  const norm = String(input || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/+$/, "");
+  const h = await sha256Hex(norm);
+  for (let i = 0; i < hashes.length; i++) if (gbSafeEqual(h, hashes[i])) return true;
+  return false;
+}
+
 function gbCookieValue(request, name) {
   const raw = request.headers.get("Cookie") || "";
   const parts = raw.split(";");
@@ -173,7 +182,7 @@ function gbCookieValue(request, name) {
 }
 
 async function gbToken(env) {
-  return await sha256Hex("relax-go-guestbook:" + (env.GUESTBOOK_TOKEN_HASH || ""));
+  return await sha256Hex("relax-go-guestbook:" + (env.GUESTBOOK_PASS_HASH || ""));
 }
 
 async function gbAuthed(request, env) {
@@ -217,10 +226,8 @@ async function handleGuestbook(request, env, path) {
     const fails = await env.DB.prepare("SELECT COUNT(*) AS n FROM login_fails WHERE ip_hash = ? AND ts > ?").bind(ipHash, cutoff).first();
     if (fails && fails.n >= 10) return gbJson({ ok: false, error: "rate" }, 429);
 
-    const token = String(body.k || body.token || body.pass || "");
-    const hash = await sha256Hex(token);
-    const expected = env.GUESTBOOK_TOKEN_HASH || "";
-    if (!expected || !gbSafeEqual(hash, expected)) {
+    const token = String(body.pass || body.k || body.token || "");
+    if (!(await gbCheckPass(token, env))) {
       await env.DB.prepare("INSERT INTO login_fails (ip_hash, ts) VALUES (?, ?)").bind(ipHash, new Date().toISOString()).run();
       return gbJson({ ok: false, error: "wrong" }, 401);
     }

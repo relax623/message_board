@@ -38,7 +38,10 @@ a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:
 <h1>留言板</h1>
 
 <div id="login" hidden>
-  <p class="lead">需要邀请链接进入。</p>
+  <p class="lead">输入口令进入</p>
+  <input type="password" id="pass" placeholder="口令" autocomplete="current-password">
+  <button type="button" id="loginBtn">进入</button>
+  <p class="note" id="loginMsg"></p>
 </div>
 
 <div id="board" hidden>
@@ -58,6 +61,9 @@ a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:
 (function () {
   var loginBox = document.getElementById("login");
   var boardBox = document.getElementById("board");
+  var passInput = document.getElementById("pass");
+  var loginBtn = document.getElementById("loginBtn");
+  var loginMsg = document.getElementById("loginMsg");
   var form = document.getElementById("form");
   var nameInput = document.getElementById("name");
   var contentInput = document.getElementById("content");
@@ -123,28 +129,20 @@ a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:
     }).catch(function () {});
   }
 
-  function getToken() {
-    var h = (location.hash || "").replace(/^#/, "");
-    if (h) return decodeURIComponent(h);
-    try { return new URL(location.href).searchParams.get("k") || ""; } catch (e) { return ""; }
-  }
-
-  function boot() {
-    var t = getToken();
-    if (!t) { load(); return; }
+  function login() {
+    loginMsg.textContent = "";
     fetch("/api/guestbook/login", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ k: t })
+      body: JSON.stringify({ pass: passInput.value })
     }).then(function (r) {
-      if (r.ok) {
-        try { history.replaceState(null, "", location.pathname); } catch (e) {}
-        load();
-      } else {
-        showLogin();
-      }
-    }).catch(function () { showLogin(); });
+      if (r.ok) { load(); }
+      else if (r.status === 429) { loginMsg.textContent = "试错太多，稍后再试"; }
+      else { loginMsg.textContent = "口令不对"; }
+    }).catch(function () { loginMsg.textContent = "网络错了"; });
   }
+  loginBtn.addEventListener("click", login);
+  passInput.addEventListener("keydown", function (e) { if (e.key === "Enter") login(); });
 
   form.addEventListener("submit", function (e) {
     e.preventDefault();
@@ -181,7 +179,7 @@ a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:
     }).then(function (r) { if (r.ok) load(); });
   }
 
-  boot();
+  load();
 })();
 </script>
 </body>
