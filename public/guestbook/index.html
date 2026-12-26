@@ -38,10 +38,7 @@ a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:
 <h1>留言板</h1>
 
 <div id="login" hidden>
-  <p class="lead">输入口令进入</p>
-  <input type="password" id="pass" placeholder="口令" autocomplete="current-password">
-  <button type="button" id="loginBtn">进入</button>
-  <p class="note" id="loginMsg"></p>
+  <p class="lead">需要邀请链接进入。</p>
 </div>
 
 <div id="board" hidden>
@@ -61,9 +58,6 @@ a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:
 (function () {
   var loginBox = document.getElementById("login");
   var boardBox = document.getElementById("board");
-  var passInput = document.getElementById("pass");
-  var loginBtn = document.getElementById("loginBtn");
-  var loginMsg = document.getElementById("loginMsg");
   var form = document.getElementById("form");
   var nameInput = document.getElementById("name");
   var contentInput = document.getElementById("content");
@@ -129,20 +123,28 @@ a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:
     }).catch(function () {});
   }
 
-  loginBtn.addEventListener("click", function () {
-    loginMsg.textContent = "";
+  function getToken() {
+    var h = (location.hash || "").replace(/^#/, "");
+    if (h) return decodeURIComponent(h);
+    try { return new URL(location.href).searchParams.get("k") || ""; } catch (e) { return ""; }
+  }
+
+  function boot() {
+    var t = getToken();
+    if (!t) { load(); return; }
     fetch("/api/guestbook/login", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ pass: passInput.value })
+      body: JSON.stringify({ k: t })
     }).then(function (r) {
-      if (r.ok) { load(); }
-      else { loginMsg.textContent = "口令不对"; }
-    }).catch(function () { loginMsg.textContent = "网络错了"; });
-  });
-  passInput.addEventListener("keydown", function (e) {
-    if (e.key === "Enter") loginBtn.click();
-  });
+      if (r.ok) {
+        try { history.replaceState(null, "", location.pathname); } catch (e) {}
+        load();
+      } else {
+        showLogin();
+      }
+    }).catch(function () { showLogin(); });
+  }
 
   form.addEventListener("submit", function (e) {
     e.preventDefault();
@@ -179,7 +181,7 @@ a.back{display:inline-block;margin-top:26px;color:var(--accent);text-decoration:
     }).then(function (r) { if (r.ok) load(); });
   }
 
-  load();
+  boot();
 })();
 </script>
 </body>

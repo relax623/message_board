@@ -173,7 +173,7 @@ function gbCookieValue(request, name) {
 }
 
 async function gbToken(env) {
-  return await sha256Hex("relax-go-guestbook:" + (env.GUESTBOOK_PASS_HASH || ""));
+  return await sha256Hex("relax-go-guestbook:" + (env.GUESTBOOK_TOKEN_HASH || ""));
 }
 
 async function gbAuthed(request, env) {
@@ -192,6 +192,9 @@ async function gbEnsure(env) {
     "created_at TEXT NOT NULL, " +
     "ip_hash TEXT)"
   ).run();
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS login_fails (ip_hash TEXT NOT NULL, ts TEXT NOT NULL)"
+  ).run();
   gbSchemaReady = true;
 }
 
@@ -207,9 +210,21 @@ async function handleGuestbook(request, env, path) {
     if (request.method !== "POST") return gbJson({ ok: false }, 405);
     let body = {};
     try { body = await request.json(); } catch (e) {}
-    const hash = await sha256Hex(String(body.pass || ""));
-    const expected = env.GUESTBOOK_PASS_HASH || "";
-    if (!expected || !gbSafeEqual(hash, expected)) return gbJson({ ok: false, error: "wrong" }, 401);
+    const ip = request.headers.get("CF-Connecting-IP") || "";
+    const ipHash = (await sha256Hex("relax-gb-ip:" + ip)).slice(0, 16);
+    try { await gbEnsure(env); } catch (e) { return gbJson({ ok: false, error: "server" }, 500); }
+    const cutoff = new Date(Date.now() - 3600 * 1000).toISOString();
+    const fails = await env.DB.prepare("SELECT COUNT(*) AS n FROM login_fails WHERE ip_hash = ? AND ts > ?").bind(ipHash, cutoff).first();
+    if (fails && fails.n >= 10) return gbJson({ ok: false, error: "rate" }, 429);
+
+    const token = String(body.k || body.token || body.pass || "");
+    const hash = await sha256Hex(token);
+    const expected = env.GUESTBOOK_TOKEN_HASH || "";
+    if (!expected || !gbSafeEqual(hash, expected)) {
+      await env.DB.prepare("INSERT INTO login_fails (ip_hash, ts) VALUES (?, ?)").bind(ipHash, new Date().toISOString()).run();
+      return gbJson({ ok: false, error: "wrong" }, 401);
+    }
+    await env.DB.prepare("DELETE FROM login_fails WHERE ip_hash = ?").bind(ipHash).run();
     const tok = await gbToken(env);
     return gbJson({ ok: true }, 200, {
       "set-cookie": GB_COOKIE + "=" + tok + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + GB_MAX_AGE,
